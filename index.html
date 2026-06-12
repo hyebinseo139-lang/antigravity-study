@@ -1,307 +1,435 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PresentAI - 대학생을 위한 AI 발표문 생성기</title>
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대학생 AI 학습 및 일정 관리 포털</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- Sidebar Navigation & Inputs -->
-        <aside class="sidebar">
-            <div class="logo-area">
-                <span class="logo-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8 8 8"/><path d="M12 4v16"/></svg>
-                </span>
-                <h1>Present<span>AI</span></h1>
+
+  <!-- ==========================================================================
+       Main Dashboard & Sidebar SPA Layout (로그인 없이 즉시 구동)
+       ========================================================================== -->
+  <main id="main-app-layout">
+    <!-- 좌측 네비게이션 사이드바 -->
+    <aside class="app-sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-logo">
+          <span class="logo-symbol">🎓</span>
+          <div class="logo-text">Univ <span>SmartPlan</span></div>
+        </div>
+        
+        <!-- 프로필 요약 (설정에서 언제든지 수정 가능) -->
+        <div class="sidebar-user">
+          <span class="user-avatar" id="sidebar-avatar">🎓</span>
+          <div class="user-details">
+            <span class="user-name" id="nav-user-name">혜빈</span>
+            <span class="user-role" id="nav-user-dept">중어중문학과</span>
+          </div>
+        </div>
+
+        <!-- 메뉴 목록 -->
+        <nav class="sidebar-nav">
+          <ul class="nav-menu-list">
+            <li class="nav-menu-item active" data-view="dashboard">
+              <span>📊</span> 대시보드
+            </li>
+            <li class="nav-menu-item" data-view="csv-manager">
+              <span>📂</span> CSV 일정 관리
+            </li>
+            <li class="nav-menu-item" data-view="ai-planner">
+              <span>💡</span> AI 학습 플래너
+            </li>
+            <li class="nav-menu-item" data-view="calendar">
+              <span>📅</span> 월간 캘린더
+            </li>
+            <li class="nav-menu-item" data-view="settings">
+              <span>⚙️</span> 환경 및 프로필 설정
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-secondary" id="btn-reset-data" style="width: 100%;">🔄 전체 데이터 초기화</button>
+      </div>
+    </aside>
+
+    <!-- 우측 메인 콘텐츠 뷰 영역 -->
+    <section class="app-content-panel">
+      
+      <!-- ==========================================================
+           2-A. 대시보드 뷰
+           ========================================================== -->
+      <div class="view-section active" id="view-dashboard">
+        <div class="view-header">
+          <div class="view-title-group" id="dash-welcome-text">
+            <h2 class="dash-welcome-title">안녕하세요, 학우님! 🎓</h2>
+            <p class="dash-welcome-subtitle">오늘의 학습 현황을 확인하고 일정을 관리하세요.</p>
+          </div>
+          <button class="btn btn-primary" id="btn-open-add-modal">➕ 일정 추가</button>
+        </div>
+
+        <!-- 일정 과부하 진단 경고 컨테이너 -->
+        <div id="dash-overload-container" style="display: none;"></div>
+
+        <!-- 상위 통계 요약 카드 행 -->
+        <div class="dash-stats-row">
+          <div class="glass-card stat-card stat-card-assignment">
+            <span class="stat-card-label">미완료 과제</span>
+            <span class="stat-card-val" id="stat-assignment-count">0</span>
+          </div>
+          <div class="glass-card stat-card stat-card-exam">
+            <span class="stat-card-label">예정된 시험</span>
+            <span class="stat-card-val" id="stat-exam-count">0</span>
+          </div>
+          <div class="glass-card stat-card stat-card-team">
+            <span class="stat-card-label">진행중 팀플</span>
+            <span class="stat-card-val" id="stat-team-count">0</span>
+          </div>
+          <div class="glass-card stat-card stat-card-all">
+            <span class="stat-card-label">전체 남은 일정</span>
+            <span class="stat-card-val" id="stat-all-count">0</span>
+          </div>
+        </div>
+
+        <!-- 하단 대시보드 그리드 레이아웃 -->
+        <div class="dash-layout-grid">
+          
+          <!-- 좌측 열: 중요 일정 및 진척도 -->
+          <div class="dash-grid-left" style="display: flex; flex-direction: column; gap: 24px;">
+            <!-- 중요도 우선순위 추천 피드 -->
+            <div class="glass-card">
+              <h3 class="card-title">🔥 긴급 및 중요도 분석 일정</h3>
+              <div class="priority-list" id="dash-priority-list">
+                <!-- 동적으로 랜더링 -->
+              </div>
             </div>
-            
-            <form id="generator-form" class="sidebar-form">
-                <div class="form-section-title">발표 정보 입력</div>
+
+            <!-- 종합 학습 성과 진척도 -->
+            <div class="glass-card">
+              <h3 class="card-title">📈 주간 학습 성취도</h3>
+              <div class="progress-widget-body">
+                <div class="progress-svg-wrapper">
+                  <svg width="90" height="90">
+                    <circle class="circle-bg" cx="45" cy="45" r="40"></circle>
+                    <circle class="circle-progress" id="progress-svg-circle" cx="45" cy="45" r="40"></circle>
+                  </svg>
+                  <span class="progress-percentage" id="progress-percentage-text">0%</span>
+                </div>
+                <div class="progress-details" id="progress-summary-details">
+                  <!-- 동적 정보 로드 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측 열: 주간 / 월간 목표 관리 위젯 -->
+          <div class="dash-grid-right">
+            <div class="glass-card" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <h3 class="card-title">🎯 이번 주 & 이번 달 목표</h3>
                 
-                <!-- Topic Selection Helper -->
-                <div class="input-group">
-                    <label>추천 발표 주제 선택 (빠른 입력)</label>
-                    <div class="quick-topics">
-                        <button type="button" class="btn-quick-topic" data-topic="오버투어리즘의 문제점" data-title="관광의 양날의 검, 오버투어리즘의 실태와 해결 방안" data-purpose="오버투어리즘의 심각성을 알리고 지속 가능한 관광 모델 제시" data-core="수용력 초과로 인한 주민 피해, 환경 파괴, 지속 가능한 관광 정책 수립 필요성" data-pros="관광업 소득 증대, 지역 경제 활성화" data-cons="거주성 훼손, 쓰레기 증가, 임대료 상승(젠트리피케이션)">오버투어리즘</button>
-                        <button type="button" class="btn-quick-topic" data-topic="주 4일 근무제의 도입" data-title="주 4일 근무제, 노동의 패러다임 변화와 논쟁" data-purpose="주 4일제 도입의 경제적, 사회적 영향 분석 및 타협점 모색" data-core="생산성 유지 여부, 업무 집중도 상승, 여가 시간 확대와 삶의 질 향상" data-pros="워라밸 개선, 업무 효율 증가, 일자리 창출 효과" data-cons="임금 삭감 우려, 제조업 등 업종별 불균형, 기업 생산성 저하 우려">주 4일제</button>
-                        <button type="button" class="btn-quick-topic" data-topic="대학생의 스트레스와 번아웃" data-title="현대 대학생의 학업 스트레스와 극복을 위한 사회적 지지" data-purpose="대학생들의 정신건강 실태를 분석하고 맞춤형 지원 체계 필요성 강조" data-core="취업 및 학업 압박, 관계적 고립, 대학 내 전문 상담 서비스 확충 요망" data-pros="경쟁을 통한 자기 성장 기회" data-cons="극심한 불안감 유발, 학업 중도 포기 증가, 삶의 만족도 하락">대학생 스트레스</button>
-                    </div>
-                </div>
+                <!-- 주간 목표 -->
+                <h4 style="font-size: 13px; color: var(--accent-gold); margin-bottom: 8px; font-weight: 700;">WEEKLY GOALS</h4>
+                <ul class="goal-list" id="dash-weekly-goals">
+                  <!-- 동적 목표 체크리스트 -->
+                </ul>
 
-                <!-- Title & Topic -->
-                <div class="input-group">
-                    <label for="input-topic">발표 주제 <span class="required">*</span></label>
-                    <input type="text" id="input-topic" placeholder="예: 오버투어리즘의 문제점" required>
-                </div>
+                <!-- 월간 목표 -->
+                <h4 style="font-size: 13px; color: var(--accent-gold); margin: 16px 0 8px 0; font-weight: 700;">MONTHLY GOALS</h4>
+                <ul class="goal-list" id="dash-monthly-goals">
+                  <!-- 동적 목표 체크리스트 -->
+                </ul>
+              </div>
 
-                <div class="input-group">
-                    <label for="input-title">발표 제목</label>
-                    <input type="text" id="input-title" placeholder="입력하지 않으면 주제에 맞춰 자동 생성됩니다">
-                </div>
+              <!-- 목표 신규 추가 폼 -->
+              <form class="goal-input-form" id="form-add-goal" style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 16px;">
+                <input type="text" id="input-new-goal" placeholder="목표를 적어보세요..." required>
+                <select id="select-goal-type">
+                  <option value="weekly">주간</option>
+                  <option value="monthly">월간</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">추가</button>
+              </form>
+            </div>
+          </div>
 
-                <div class="input-group">
-                    <label for="input-purpose">발표 목적</label>
-                    <input type="text" id="input-purpose" placeholder="예: 청중에게 문제의 심각성을 알리고 해결책 제시">
-                </div>
+        </div>
+      </div>
 
-                <div class="input-group">
-                    <label for="input-core">핵심 내용 / 키워드 <span class="required">*</span></label>
-                    <textarea id="input-core" rows="3" placeholder="발표에 반드시 포함할 내용을 쉼표나 줄바꿈으로 구분해 작성하세요" required></textarea>
-                </div>
+      <!-- ==========================================================
+           2-B. CSV 일정 관리 뷰
+           ========================================================== -->
+      <div class="view-section" id="view-csv-manager">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2>📂 CSV 일정 관리</h2>
+            <p>엑셀 파일과의 호환을 통해 대량의 과제와 학사 일정을 클릭 한 번으로 불러오거나 내보낼 수 있습니다.</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-export-csv">📤 CSV 파일 내보내기</button>
+        </div>
 
-                <div class="input-group">
-                    <label for="input-requirements">상세 요구 사항 / 스타일 지시</label>
-                    <textarea id="input-requirements" rows="2" placeholder="예: 구어체 사용, 환경 문제 중심 서술, 어휘 설명 포함 등"></textarea>
-                </div>
+        <!-- 드래그 앤 드롭 존 -->
+        <div class="csv-drag-zone" id="csv-drag-zone">
+          <div class="csv-drag-icon">📄</div>
+          <h4>일정 CSV 파일을 여기에 드래그 앤 드롭 하거나 클릭하세요</h4>
+          <p>지원 규격: 쉼표(,) 구분 형식의 CSV. 날짜, 수업명, 과제명, 마감일, 중요도 등의 인코딩 자동 보정 지원</p>
+          <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+        </div>
 
-                <!-- Pros and Cons -->
-                <div class="toggle-container">
-                    <label class="toggle-label">
-                        <span>찬반 의견 분석 포함</span>
-                        <input type="checkbox" id="toggle-debate" checked>
-                        <span class="toggle-slider"></span>
-                    </label>
-                </div>
-
-                <div id="debate-fields" class="debate-fields animate-fade">
-                    <div class="input-group">
-                        <label for="input-pros">찬성/긍정적 측면 의견</label>
-                        <input type="text" id="input-pros" placeholder="예: 경제적 활성화, 일자리 창출">
-                    </div>
-                    <div class="input-group">
-                        <label for="input-cons">반대/부정적 측면 의견</label>
-                        <input type="text" id="input-cons" placeholder="예: 거주 환경 침해, 환경 파괴">
-                    </div>
-                </div>
-
-                <!-- References -->
-                <div class="input-group">
-                    <label for="input-references">참고 자료 / 출처</label>
-                    <input type="text" id="input-references" placeholder="예: 한국관광공사 2025 리포트, 통계청 자료">
-                </div>
-
-                <!-- Config Selection (Time, Language, Tone) -->
-                <div class="form-row">
-                    <div class="input-group half">
-                        <label for="select-time">발표 시간</label>
-                        <select id="select-time">
-                            <option value="3">3분 발표 (단축형)</option>
-                            <option value="5" selected>5분 발표 (표준형)</option>
-                            <option value="10">10분 발표 (상세형)</option>
-                        </select>
-                    </div>
-                    <div class="input-group half">
-                        <label for="select-lang">발표 언어</label>
-                        <select id="select-lang">
-                            <option value="ko" selected>한국어 (KO)</option>
-                            <option value="en">English (EN)</option>
-                            <option value="zh">中文 (ZH)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="input-group">
-                    <label for="select-tone">발표 톤앤매너</label>
-                    <select id="select-tone">
-                        <option value="academic" selected>논리적이고 학술적인 어조</option>
-                        <option value="friendly">친근하고 대중적인 어조</option>
-                        <option value="debate">설득력 있는 반박과 논리 중심</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="btn-generate" id="btn-submit">
-                    <span class="btn-text">발표문 자동 작성하기</span>
-                    <span class="btn-spinner hidden"></span>
-                </button>
-            </form>
-        </aside>
-
-        <!-- Main Content Area (Results Dashboard) -->
-        <main class="main-content">
-            <!-- Top Dashboard Bar -->
-            <header class="top-header">
-                <div class="header-info">
-                    <h2>AI 발표문 분석 대시보드</h2>
-                    <p>입력한 주제에 맞춤화된 전문 발표 원고 및 보조 자료가 여기에 생성됩니다.</p>
-                </div>
-                <div class="status-badge" id="status-badge">대기 중</div>
-            </header>
-
-            <!-- Loading View -->
-            <div id="loading-view" class="loading-view hidden">
-                <div class="loader-circle"></div>
-                <h3 id="loader-title">AI가 발표 주제를 분석하고 있습니다...</h3>
-                <p id="loader-subtitle">개요 구성, 원고 작성, PPT 목차 설계를 진행 중입니다.</p>
+        <!-- 필터링 및 관리 테이블 카드 -->
+        <div class="glass-card">
+          <h3 class="card-title">📋 학사일정 리스트 및 상세 필터</h3>
+          
+          <div class="table-filter-bar">
+            <div class="filter-group">
+              <select id="filter-type">
+                <option value="all">모든 일정</option>
+                <option value="assignment">과제</option>
+                <option value="exam">시험</option>
+                <option value="team">팀플</option>
+                <option value="personal">개인 일정</option>
+              </select>
+              <select id="filter-status">
+                <option value="all">진행 상태(전체)</option>
+                <option value="active">진행중</option>
+                <option value="completed">완료됨</option>
+              </select>
+              <select id="filter-importance">
+                <option value="all">중요도(전체)</option>
+                <option value="important">⭐ 중요</option>
+                <option value="normal">일반</option>
+              </select>
             </div>
 
-            <!-- Dashboard Welcome View -->
-            <div id="welcome-view" class="welcome-view">
-                <div class="welcome-content">
-                    <div class="welcome-icon">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                    </div>
-                    <h2>멋진 발표 자료를 5초 만에 준비해 보세요!</h2>
-                    <p>좌측 사이드바에 정보를 입력하고 생성 버튼을 누르거나,<br>추천 주제 버튼을 눌러 예제를 바로 로드해보세요.</p>
-                    <div class="welcome-features">
-                        <div class="feature-item">
-                            <span class="f-icon">⏱️</span>
-                            <h4>시간별 분량 제어</h4>
-                            <p>발표 속도를 반영하여 3분, 5분, 10분에 맞춘 스크립트 작성</p>
-                        </div>
-                        <div class="feature-item">
-                            <span class="f-icon">🌐</span>
-                            <h4>3개 국어 완벽 지원</h4>
-                            <p>한국어뿐 아니라 영어, 중국어의 자연스러운 발표문 및 표현력 제공</p>
-                        </div>
-                        <div class="feature-item">
-                            <span class="f-icon">📊</span>
-                            <h4>PPT 목차 및 Q&A</h4>
-                            <p>원고에 즉시 활용할 수 있는 장표별 레이아웃과 예상 질답 추출</p>
-                        </div>
-                    </div>
-                </div>
+            <div class="filter-group">
+              <input type="text" id="filter-search" placeholder="제목, 과목명, 장소 등 검색...">
+              <select id="sort-select">
+                <option value="date-asc">마감일 빠른 순</option>
+                <option value="date-desc">마감일 느린 순</option>
+                <option value="importance">중요 일정 우선</option>
+                <option value="duration">예상 소요시간 긴 순</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 일정 표 출력 영역 -->
+          <div class="table-responsive">
+            <table class="schedule-table">
+              <thead>
+                <tr>
+                  <th class="col-checkbox"></th>
+                  <th>구분</th>
+                  <th>일정명/메모</th>
+                  <th>수업/과목명</th>
+                  <th>기한/일시</th>
+                  <th>장소</th>
+                  <th>중요도</th>
+                  <th>소요시간</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+              <tbody id="schedule-table-body">
+                <!-- schedule.js에 의해 동적으로 데이터 삽입 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           2-C. AI 학습 플래너 뷰 (지능형 대화 및 주간 스케줄)
+           ========================================================== -->
+      <div class="view-section" id="view-ai-planner">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2>💡 AI 학습 플래너 및 타임 분배</h2>
+            <p>목표와 학업의 고충을 이야기해 주시면, 마감 기한과 우선순위를 연동한 AI만의 주간 맞춤 일정을 빌드해 드립니다.</p>
+          </div>
+        </div>
+
+        <div class="ai-planner-container">
+          <!-- 대화 영역 -->
+          <div class="ai-chat-body" id="ai-chat-body">
+            <!-- 봇 초기 대화 -->
+          </div>
+
+          <!-- 대화 입력창 -->
+          <form class="ai-chat-input-form" id="form-ai-chat">
+            <input type="text" id="input-ai-chat" placeholder="예: '이번 주 전공 공부에 몰입하고 싶어' 또는 '토익 시험 대비 일정을 정렬해 줘'..." required autocomplete="off">
+            <button type="submit" class="btn btn-primary">⚡ 분석 및 플래닝 요청</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ==========================================================
+           2-D. 월간 캘린더 뷰
+           ========================================================== -->
+      <div class="view-section" id="view-calendar">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2>📅 월간 학사 일정표</h2>
+            <p>월간 흐름 속 과제 마감과 시험 일정을 한눈에 모니터링합니다. 날짜 칸을 클릭해 빠른 일정을 추가해 보세요.</p>
+          </div>
+        </div>
+
+        <!-- 캘린더 렌더러 -->
+        <div id="calendar-container-wrapper"></div>
+      </div>
+
+      <!-- ==========================================================
+           2-E. 설정 뷰
+           ========================================================== -->
+      <div class="view-section" id="view-settings">
+        <div class="view-header">
+          <div class="view-title-group">
+            <h2>⚙️ 환경 및 프로필 설정</h2>
+            <p>학우님의 프로필 정보를 수정하고 화면 테마 및 알림 설정을 변경합니다.</p>
+          </div>
+        </div>
+
+        <!-- 프로필 설정 카드 -->
+        <div class="glass-card" style="margin-bottom: 24px;">
+          <h3 class="card-title">👤 학생 프로필 설정</h3>
+          <form id="form-profile-settings">
+            <div class="form-row-double">
+              <div class="form-group">
+                <label for="profile-nickname">학우 이름 (닉네임)</label>
+                <input type="text" id="profile-nickname" required placeholder="예: 혜빈">
+              </div>
+              <div class="form-group">
+                <label for="profile-school">소속 대학교</label>
+                <input type="text" id="profile-school" required placeholder="예: 고려대학교">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="profile-department">소속 학과</label>
+              <input type="text" id="profile-department" required placeholder="예: 중어중문학과">
+            </div>
+            <button type="submit" class="btn btn-primary">💾 프로필 저장</button>
+          </form>
+        </div>
+
+        <div class="glass-card">
+          <h3 class="card-title">🛠️ 시스템 개인화 설정</h3>
+          <div class="settings-list">
+            
+            <div class="settings-row">
+              <div class="settings-label-group">
+                <strong>💡 테마 모드 전환</strong>
+                <span>눈의 피로도 완화를 위한 밝은(Light) 모드 토글</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="settings-theme-toggle">
+                <span class="switch-slider"></span>
+              </label>
             </div>
 
-            <!-- Main Results (Hidden initially) -->
-            <div id="results-view" class="results-view hidden">
-                <!-- Analysis Overview Cards -->
-                <section class="overview-section">
-                    <div class="info-card animate-slide-up">
-                        <div class="info-card-header">
-                            <span class="card-icon">📊</span>
-                            <h4>발표 개요 요약</h4>
-                        </div>
-                        <div class="card-body">
-                            <ul class="summary-list" id="summary-outline">
-                                <!-- Generated Dynamic Content -->
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div class="info-card animate-slide-up" style="animation-delay: 0.1s;">
-                        <div class="info-card-header">
-                            <span class="card-icon">⚡</span>
-                            <h4>발표 메트릭</h4>
-                        </div>
-                        <div class="card-body metrics-grid">
-                            <div class="metric-box">
-                                <span class="metric-title">예상 시간</span>
-                                <span class="metric-value" id="metric-time">5분 00초</span>
-                            </div>
-                            <div class="metric-box">
-                                <span class="metric-title">총 글자 수</span>
-                                <span class="metric-value" id="metric-chars">약 1,200자</span>
-                            </div>
-                            <div class="metric-box">
-                                <span class="metric-title">발표 속도</span>
-                                <span class="metric-value" id="metric-speed">보통 (300자/분)</span>
-                            </div>
-                            <div class="metric-box">
-                                <span class="metric-title">슬라이드 수</span>
-                                <span class="metric-value" id="metric-slides">5 장표</span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Navigation Tabs -->
-                <nav class="results-tabs">
-                    <button class="tab-btn active" data-tab="tab-script">🎤 발표 원고 & 스피치 가이드</button>
-                    <button class="tab-btn" data-tab="tab-ppt">🖥️ PPT 목차 설계</button>
-                    <button class="tab-btn" data-tab="tab-debate">⚖️ 찬반 분석</button>
-                    <button class="tab-btn" data-tab="tab-qa">❓ 예상 질의응답 (Q&A)</button>
-                </nav>
-
-                <!-- Tab Contents -->
-                <div class="tab-content-container">
-                    
-                    <!-- 1. Script View -->
-                    <div id="tab-script" class="tab-pane active animate-fade">
-                        <div class="pane-actions">
-                            <div class="pacer-controls">
-                                <button id="btn-pacer-play" class="btn-secondary">
-                                    <span class="icon">▶️</span> <span class="lbl">연습 타이머 시작</span>
-                                </button>
-                                <span id="pacer-timer-display" class="pacer-timer hidden">00:00 / 05:00</span>
-                            </div>
-                            <div class="action-buttons">
-                                <button id="btn-copy-script" class="btn-secondary">📋 복사하기</button>
-                                <button id="btn-download-script" class="btn-primary">💾 원고 다운로드</button>
-                            </div>
-                        </div>
-
-                        <!-- Interactive Speech Pacing View -->
-                        <div class="script-pacing-viewer" id="script-pacing-viewer">
-                            <!-- Dynamic Content Rendered Here with Slide Markers and time cues -->
-                        </div>
-                    </div>
-
-                    <!-- 2. PPT Outline View -->
-                    <div id="tab-ppt" class="tab-pane animate-fade">
-                        <div class="pane-actions">
-                            <span class="pane-desc">슬라이드 구성 및 화면에 표시할 텍스트 팁입니다.</span>
-                            <div class="action-buttons">
-                                <button id="btn-copy-ppt" class="btn-secondary">📋 목사 복사</button>
-                                <button id="btn-download-ppt" class="btn-primary">💾 PPT 개요 다운로드</button>
-                            </div>
-                        </div>
-                        <div class="ppt-outline-container" id="ppt-outline-container">
-                            <!-- Slide list goes here -->
-                        </div>
-                    </div>
-
-                    <!-- 3. Debate/Pros-Cons View -->
-                    <div id="tab-debate" class="tab-pane animate-fade">
-                        <div class="debate-layout">
-                            <div class="debate-column pros">
-                                <div class="col-header">
-                                    <span class="icon">👍</span>
-                                    <h4>찬성 및 긍정적 관점</h4>
-                                </div>
-                                <ul class="debate-list" id="debate-list-pros">
-                                    <!-- Dynamic pros -->
-                                </ul>
-                            </div>
-                            <div class="debate-column cons">
-                                <div class="col-header">
-                                    <span class="icon">👎</span>
-                                    <h4>반대 및 부정적 관점</h4>
-                                </div>
-                                <ul class="debate-list" id="debate-list-cons">
-                                    <!-- Dynamic cons -->
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="debate-summary-card" id="debate-summary-card">
-                            <!-- AI logic summary of debate direction -->
-                        </div>
-                    </div>
-
-                    <!-- 4. Q&A View -->
-                    <div id="tab-qa" class="tab-pane animate-fade">
-                        <div class="pane-actions">
-                            <span class="pane-desc">질의응답 세션에서 들어올 수 있는 날카로운 예상 질문과 답변입니다.</span>
-                            <button id="btn-copy-qa" class="btn-secondary">📋 Q&A 복사</button>
-                        </div>
-                        <div class="qa-container" id="qa-container">
-                            <!-- Dynamic Q&A Accordion -->
-                        </div>
-                    </div>
-
-                </div>
+            <div class="settings-row">
+              <div class="settings-label-group">
+                <strong>🔔 브라우저 바탕화면 알림 허용</strong>
+                <span>과제 마감 하루 전 및 당일 일정 시작 시 데스크톱 알림 수신 권한을 요청합니다.</span>
+              </div>
+              <button class="btn btn-primary" id="btn-request-notif">권한 요청 및 활성화</button>
             </div>
-        </main>
+
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==========================================================================
+       3. Schedule Modal Dialog (일정 등록 / 수정)
+       ========================================================================== -->
+  <div class="modal-overlay" id="modal-schedule">
+    <div class="modal-container glass-card">
+      <div class="modal-header">
+        <h3 id="modal-title" style="font-weight: 700;">일정 등록</h3>
+        <button class="btn-close-modal" id="btn-close-modal">&times;</button>
+      </div>
+      
+      <form id="form-schedule">
+        <input type="hidden" id="schedule-id">
+
+        <div class="form-group">
+          <label for="sch-type">일정 유형</label>
+          <select id="sch-type" required>
+            <option value="personal">개인 일정</option>
+            <option value="assignment">과제 (Assignment)</option>
+            <option value="exam">시험 (Exam)</option>
+            <option value="team">팀 프로젝트 (Team)</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="form-row-course">
+          <label for="sch-course">수업/과목명</label>
+          <input type="text" id="sch-course" placeholder="예: 전공기초이론 (자격증 공부인 경우 '자격증' 입력)">
+        </div>
+
+        <div class="form-group" id="form-row-title">
+          <label for="sch-title">일정 제목</label>
+          <input type="text" id="sch-title" placeholder="일정 혹은 과제 명칭 입력" required>
+        </div>
+
+        <div class="form-row-double">
+          <div class="form-group">
+            <label for="sch-date" id="label-sch-date">날짜 선택</label>
+            <input type="date" id="sch-date" required>
+          </div>
+          <div class="form-group" id="form-row-time">
+            <label for="sch-time">시간 선택</label>
+            <input type="time" id="sch-time" required>
+          </div>
+        </div>
+
+        <div class="form-group" id="form-row-location">
+          <label for="sch-location">장소</label>
+          <input type="text" id="sch-location" placeholder="강의실 번호 또는 모임 공간 입력">
+        </div>
+
+        <div class="form-group" id="form-row-memo">
+          <label for="sch-memo">상세 메모</label>
+          <textarea id="sch-memo" rows="3" placeholder="메모할 상세 내용 적기..."></textarea>
+        </div>
+
+        <div class="form-row-double" style="align-items: center; margin-top: 10px;">
+          <div class="form-checkbox-group">
+            <input type="checkbox" id="sch-important" style="width: 18px; height: 18px; cursor: pointer;">
+            <label for="sch-important" style="font-weight: 600;">🔥 중요 일정으로 지정</label>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="sch-est-time" style="display:inline; font-size:12px;">예상 소요시간(시간):</label>
+            <input type="number" id="sch-est-time" min="0" step="0.5" value="2" style="padding: 6px 12px; margin-top:4px;">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="App.closeScheduleModal()">취소</button>
+          <button type="submit" class="btn btn-primary">저장 완료</button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <!-- Toast Notification System -->
-    <div id="toast-container" class="toast-container"></div>
+  <!-- ==========================================================================
+       4. In-App Toast Notification & Alert Center
+       ========================================================================== -->
+  <div id="toast-container"></div>
 
-    <script src="app.js"></script>
+  <!-- ==========================================================================
+       5. JavaScript Execution Scripts
+       ========================================================================== -->
+  <script src="js/storage.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/csvParser.js"></script>
+  <script src="js/aiPlanner.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/schedule.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
